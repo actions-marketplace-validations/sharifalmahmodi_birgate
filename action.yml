@@ -1,5 +1,9 @@
 name: "BirGate assess / well-drying gate"
-description: "Run the BirGate well-drying gate on a JSON input in CI, or fail when a candidate safety/crew config weakens protection vs a baseline."
+description: "Run the BirGate well-drying gate in CI, or fail when a candidate config weakens protection vs a baseline."
+author: "Sharif Ahmed Mohammed Musaed AL-MAHMODI"
+branding:
+  icon: droplet
+  color: blue
 inputs:
   input:
     description: "Path to the assessment JSON file (assess mode)"
