@@ -82,6 +82,23 @@ coverage; that trade is declared, not buried.
 ![Artifact-integrity benchmark](docs/screenshots/06-artifact-integrity.png)
 ![Well-input contract benchmark](docs/screenshots/07-well-input-contract.png)
 
+![CI well-drying gate benchmark](docs/screenshots/08-ci-gate.png)
+
+**0.6.0 — CI well-drying gate.** `birgate gate --baseline B.json
+--candidate C.json` assesses both safety/crew configurations on the
+identical wells and decision date and fails by name (exit 1) when
+protection weakens: safety upper bound removed, crews lowered, horizon
+shortened, a well gate downgrades, p_upper drops, or scheduled people
+fall beyond thresholds. Measured live on 0.5.0: `gate` was an invalid
+choice, and dropping safety on the real southwest-wells example cut the
+Safford well's p_upper 0.6613 → 0.5420 (−11.93pp) while `assess` exited
+0 either way; the fixed gate FAILs that candidate with named violations
+and PASSes the identical pair (`scripts/ci_gate_benchmark.py`,
+`docs/ci-gate.json`; bars pre-registered). The composite GitHub Action
+gains baseline/candidate gate mode; assess mode is unchanged. Declared
+residual: a policy gate over one well-network scenario with operator
+thresholds. Headline metrics unchanged, declared not re-run.
+
 **0.5.0 — well-input contract.** The whole well payload is now
 validated before any well is scored and structural corruption is
 refused by field name (`WellContractError`, CLI exit 2, no sheet).

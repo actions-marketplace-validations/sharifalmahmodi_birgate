@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.0 — 2026-12-27
+- CI well-drying gate: `birgate gate --baseline --candidate` assesses
+  both safety/crew configurations on the identical wells and decision
+  date and fails by name (exit 1) when protection weakens — safety
+  upper bound removed, crews lowered, horizon shortened, a well gate
+  downgrades, p_upper drops >2pp, or scheduled people fall >2%
+  (thresholds configurable; `--allow-protective-change` for deliberate
+  changes). Scenario corruption/differing wells refused exit 3 by name.
+  Legacy measured live on 0.5.0: `gate` invalid choice exit 2, and
+  dropping safety on the real southwest-wells example cut Safford
+  p_upper 0.6613 → 0.5420 with assess exit 0 either way; fixed gate
+  FAILs that candidate with 3 named violations, identical PASSes
+  (`scripts/ci_gate_benchmark.py`, `docs/ci-gate.json`; bars
+  pre-registered). Composite GitHub Action gains baseline/candidate
+  gate mode (assess mode unchanged); CI runs the shipped action on the
+  passing pair and asserts the regressed pair fails. Residual declared:
+  policy gate over one well-network scenario, operator thresholds.
+  Headline metrics unchanged, declared not re-run.
+
 ## 0.5.0 — 2026-12-26
 - Well-input contract: whole payload validated before scoring,
   structural corruption refused by field name (`WellContractError`,
