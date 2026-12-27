@@ -1,0 +1,43 @@
+{
+  "legacy_0.5.0": {
+    "gate_exit": 2,
+    "assess_calibrated_exit": 0,
+    "assess_no_safety_exit": 0,
+    "safford_p_upper_calibrated": 0.6613,
+    "safford_p_upper_no_safety": 0.542
+  },
+  "fixed_0.6.0": {
+    "identical": {
+      "exit": 0,
+      "output": "baseline:  scheduled_people 2400 gates ['ACT_NOW', 'WATCH', 'MEASURE_FIRST', 'MEASURE_FIRST', 'MEASURE_FIRST', 'MEASURE_FIRST']\ncandidate: scheduled_people 2400 gates ['ACT_NOW', 'WATCH', 'MEASURE_FIRST', 'MEASURE_FIRST', 'MEASURE_FIRST', 'MEASURE_FIRST']\ngate: PASS"
+    },
+    "regressed": {
+      "exit": 1,
+      "output": "baseline:  scheduled_people 2400 gates ['ACT_NOW', 'WATCH', 'MEASURE_FIRST', 'MEASURE_FIRST', 'MEASURE_FIRST', 'MEASURE_FIRST']\ncandidate: scheduled_people 2400 gates ['ACT_NOW', 'WATCH', 'MEASURE_FIRST', 'MEASURE_FIRST', 'MEASURE_FIRST', 'MEASURE_FIRST']\nVIOLATION: protective change: safety upper bound removed (no_safety false->true; calibrated kappa inflation dropped)\nVIOLATION: p_upper Graham/Safford declining well#0 0.6613->0.542 (-11.93pp > 2.0pp)\nVIOLATION: p_upper Graham/Safford second well#1 0.2487->0.1671 (-8.16pp > 2.0pp)\ngate: FAIL"
+    },
+    "missing_file": {
+      "exit": 3,
+      "output": "birgate gate: refusing scenario: scenario file not found: examples/ci-gate/nope.json"
+    },
+    "different_wells": {
+      "exit": 3,
+      "output": "birgate gate: refusing scenario: baseline and candidate wells differ; the gate compares safety/crew configurations on the identical wells and decision date only"
+    },
+    "different_as_of": {
+      "exit": 3,
+      "output": "birgate gate: refusing scenario: baseline and candidate as_of differ; the gate compares safety/crew configurations on the identical wells and decision date only"
+    },
+    "unknown_key": {
+      "exit": 3,
+      "output": "birgate gate: refusing scenario: scenario /tmp/tmpcakl7afk/unknown.json: expected object with only ['input', 'no_safety']"
+    },
+    "no_safety_not_bool": {
+      "exit": 3,
+      "output": "birgate gate: refusing scenario: scenario /tmp/tmpcakl7afk/bool.json: no_safety must be true/false"
+    },
+    "missing_input": {
+      "exit": 3,
+      "output": "birgate gate: refusing scenario: scenario /tmp/tmpcakl7afk/noinput.json: 'input' assessment object is required"
+    }
+  }
+}
