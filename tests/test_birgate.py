@@ -307,6 +307,36 @@ class TestWellInputContract(unittest.TestCase):
         self.assertEqual(main(["assess", path + ".missing"]), 2)
 
 
+class TestCiGate(unittest.TestCase):
+    def _scenarios(self):
+        import copy
+        payload = {"crews": 1, "horizon_days": 60, "as_of": "2024-01-20",
+                   "wells": [{"name": "W", "district": "D", "people": 100,
+                              "critical_depth_m": 41.0, "crew_days": 2,
+                              "travel_days": 0, "has_alternative": False,
+                              "readings": series(30, 1.4)}]}
+        return {"input": payload}, {"input": copy.deepcopy(payload),
+                                    "no_safety": True}
+
+    def test_gate_identical_passes_no_safety_fails_by_name(self):
+        from birgate.gate import compare_scenarios
+        base, cand = self._scenarios()
+        self.assertTrue(compare_scenarios(base, base)["passed"])
+        result = compare_scenarios(base, cand)
+        self.assertFalse(result["passed"])
+        self.assertTrue(any("safety upper bound removed" in v
+                            for v in result["violations"]))
+
+    def test_gate_refuses_different_wells_by_name(self):
+        from birgate.contracts import WellContractError
+        from birgate.gate import compare_scenarios
+        base, cand = self._scenarios()
+        cand["input"]["wells"][0]["people"] = 1
+        with self.assertRaises(WellContractError) as ctx:
+            compare_scenarios(base, cand)
+        self.assertIn("wells differ", str(ctx.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
 
