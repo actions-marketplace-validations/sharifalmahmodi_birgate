@@ -94,6 +94,15 @@ def nawba_allocate(wells, crews=2, horizon_days=60, equity=True,
     {day, well, action} start entries and results annotate each well
     with gate, score, start_day, done_day (None if not in horizon).
 
+    A job is scheduled only if it *finishes* inside the horizon
+    (done_day <= horizon_days): 0.6.0 checked the start day only, so a
+    365-crew-day job starting day 0 of a 60-day horizon was reported
+    scheduled (done_day 365) and its people counted as protected by the
+    CI gate (150/313 grid jobs finished after the horizon, worst
+    overshoot 385 days; scripts/horizon_completion_benchmark.py).
+    Jobs that cannot finish in time stay unscheduled (done_day None)
+    and never block a shorter feasible job.
+
     Impossible inputs (p_cross outside [0, 1], negative people/travel,
     non-positive crew_days, non-finite values, crews < 1, horizon <= 0)
     raise AllocationInputError: 0.2.0 silently clamped or accepted them
@@ -145,12 +154,23 @@ def nawba_allocate(wells, crews=2, horizon_days=60, equity=True,
                  * urg * alt)
         return value / (crew_days + travel) ** 1.25
 
+    def duration(job):
+        return (max(float(job.get("crew_days", 3)), 0.5)
+                + float(job.get("travel_days", 0)))
+
     while remaining:
         crew = min(range(len(crew_free)), key=lambda i: crew_free[i])
         day = crew_free[crew]
         if day >= horizon_days:
             break
-        pool = remaining
+        # Completion inside the horizon, not merely a start (0.7.0).
+        # The earliest crew is the best chance any job has; if nothing
+        # can finish from here, nothing can finish later either.
+        feasible = [j for j in remaining
+                    if day + duration(j) <= horizon_days]
+        if not feasible:
+            break
+        pool = feasible
         if equity and day < equity_deadline:
             # Equity floor: only the ACT_NOW wells themselves of districts
             # whose ACT_NOW work has not started yet are eligible. 0.2.0
@@ -160,9 +180,13 @@ def nawba_allocate(wells, crews=2, horizon_days=60, equity=True,
             urgent_districts = {j["district"] for j in remaining
                                 if j["gate"] == "ACT_NOW"} - districts_started
             if urgent_districts:
-                pool = [j for j in remaining
-                        if j["gate"] == "ACT_NOW"
-                        and j["district"] in urgent_districts]
+                equity_pool = [j for j in feasible
+                               if j["gate"] == "ACT_NOW"
+                               and j["district"] in urgent_districts]
+                # If no urgent-district job can finish in the horizon,
+                # do not idle the crew: fall back to feasible work.
+                if equity_pool:
+                    pool = equity_pool
         best = max(pool, key=lambda j: score(j, day))
         crew_days = max(float(best.get("crew_days", 3)), 0.5)
         # travel always consumes crew time (physics); use_travel only
