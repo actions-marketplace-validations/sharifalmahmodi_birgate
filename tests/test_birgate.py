@@ -336,6 +336,46 @@ class TestCiGate(unittest.TestCase):
             compare_scenarios(base, cand)
         self.assertIn("wells differ", str(ctx.exception))
 
+class TestHorizonCompletion(unittest.TestCase):
+    def _well(self, name, crew, people=1000, district="D", travel=0):
+        return {"name": name, "district": district, "people": people,
+                "p_cross": 0.9, "days_to_critical": 90,
+                "crew_days": crew, "travel_days": travel}
+
+    def test_job_must_finish_inside_horizon(self):
+        schedule, res = nawba_allocate([self._well("Long", 365)],
+                                       crews=1, horizon_days=60)
+        self.assertEqual(schedule, [])
+        self.assertIsNone(res[0]["done_day"])
+        # finishing exactly on the horizon day still counts
+        schedule, res = nawba_allocate([self._well("Exact", 55, travel=5)],
+                                       crews=1, horizon_days=60)
+        self.assertEqual(res[0]["done_day"], 60.0)
+
+    def test_queue_second_job_not_counted_past_horizon(self):
+        wells = [self._well("A", 50, people=2000),
+                 self._well("B", 50, people=3000, district="E")]
+        schedule, res = nawba_allocate(wells, crews=1, horizon_days=60)
+        self.assertEqual(len(schedule), 1)
+        self.assertTrue(all(s["done_day"] <= 60 for s in schedule))
+        counted = sum(r["people"] for r in res if r["done_day"] is not None)
+        self.assertEqual(counted, 3000)
+
+    def test_infeasible_job_does_not_block_feasible(self):
+        wells = [self._well("Huge", 365, people=100000),
+                 self._well("Short", 5, people=500, district="E")]
+        schedule, _ = nawba_allocate(wells, crews=1, horizon_days=60)
+        self.assertEqual([s["well"] for s in schedule], ["Short"])
+
+    def test_feasible_controls_unchanged(self):
+        wells = [self._well("A", 4, people=2000, travel=1),
+                 self._well("B", 3, people=300, district="South")]
+        wells[0]["p_cross"] = 0.8; wells[1]["p_cross"] = 0.7
+        schedule, _ = nawba_allocate(wells, crews=1, horizon_days=60)
+        self.assertEqual([(s["well"], s["day"], s["done_day"])
+                          for s in schedule],
+                         [("A", 0, 5.0), ("B", 5, 8.0)])
+
 
 if __name__ == "__main__":
     unittest.main()
