@@ -1,0 +1,30 @@
+{
+  "benchmark": "scripts/horizon_completion_benchmark.py",
+  "bars_pre_registered": [
+    "B1 no scheduled job finishes after horizon_days",
+    "B2 infeasible job does not block a shorter feasible job",
+    "B3 shipped example + standard feasible plan unchanged",
+    "B4 gate scheduled_people counts only in-horizon completions"
+  ],
+  "legacy_0_6_0": {
+    "grid_scheduled": 313,
+    "finish_after_horizon": 150,
+    "worst_overshoot_days": 385.0,
+    "canonical_365_crew_day_job_in_60d_horizon_done_day": 365.0,
+    "queue_50_plus_50_scheduled_people_counted": 5000,
+    "gate_scheduled_people_365_crew_days": 2400
+  },
+  "fixed_0_7_0": {
+    "grid_scheduled": 163,
+    "finish_after_horizon": 0,
+    "canonical_done_day": null,
+    "queue_scheduled_people_counted": 3000,
+    "gate_scheduled_people_365_crew_days": 0,
+    "controls": "example schedule Safford day 0 done 7, gates/p_upper identical; standard plan A done 5, B done 8 identical"
+  },
+  "declared_losses": [
+    "jobs that cannot finish inside the horizon are now unscheduled (done_day None) instead of counted scheduled -- plans that relied on start-in-horizon counting will show fewer scheduled people",
+    "if no urgent-district ACT_NOW job can finish in the horizon, the equity pool falls back to other feasible work instead of idling the crew",
+    "headline model/backtest metrics not re-run; no model code touched"
+  ]
+}
