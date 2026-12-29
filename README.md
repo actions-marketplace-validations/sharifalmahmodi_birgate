@@ -84,6 +84,31 @@ coverage; that trade is declared, not buried.
 
 ![CI well-drying gate benchmark](docs/screenshots/08-ci-gate.png)
 
+![Horizon-completion benchmark](docs/screenshots/09-horizon-completion.png)
+
+**0.7.0 — horizon completion.** A job now counts as scheduled only if
+it *finishes* inside `horizon_days` (`done_day <= horizon_days`), not
+merely starts there. Measured first on 0.6.0 with bars pre-registered
+(`scripts/horizon_completion_benchmark.py`,
+`docs/horizon-completion.json`): across a horizon × crew-days × travel
+× queue grid, 150/313 scheduled jobs finished after the horizon (worst
+overshoot 385 days) — a 365-crew-day job in a 60-day horizon was
+reported scheduled with `done_day 365`, a 50+50-day queue counted both
+wells' 5,000 people, and the CI gate counted 2,400 scheduled people for
+a job that could not finish for a year. After the fix: 0 finish after
+the horizon, the queue counts only the 3,000 people whose job
+completes, the gate counts 0, an infeasible job no longer blocks a
+shorter feasible one, and finishing exactly on the horizon day still
+counts. Controls unchanged: shipped example schedule (Safford day 0,
+done day 7) and gates/p_upper identical, standard feasible plan
+identical. Declared losses: jobs that cannot finish in the horizon are
+now unscheduled, so plans relying on start-in-horizon counting show
+fewer scheduled people; if no urgent-district ACT_NOW job can finish in
+time the equity pool falls back to other feasible work rather than
+idling the crew. Headline model/backtest metrics not re-run (no model
+code touched). The screenshot above is a PIL rendering of the real
+benchmark output.
+
 **0.6.0 — CI well-drying gate.** `birgate gate --baseline B.json
 --candidate C.json` assesses both safety/crew configurations on the
 identical wells and decision date and fails by name (exit 1) when

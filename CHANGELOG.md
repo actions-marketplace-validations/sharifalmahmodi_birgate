@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.7.0 — 2026-12-29
+- Horizon completion: NAWBA schedules a job only if it finishes inside
+  `horizon_days` (`done_day <= horizon_days`); 0.6.0 checked the start
+  day only. Measured first on 0.6.0, bars pre-registered
+  (`scripts/horizon_completion_benchmark.py`,
+  `docs/horizon-completion.json`): 150/313 grid jobs finished after the
+  horizon (worst overshoot 385 days); a 365-crew-day job in a 60-day
+  horizon reported scheduled (`done_day 365`); a 50+50-day queue counted
+  5,000 scheduled people; the CI gate counted 2,400 people for a
+  year-long job. After: 0 finish after the horizon, queue counts 3,000,
+  gate counts 0, infeasible jobs do not block shorter feasible ones,
+  exact-horizon completion still counts. Controls unchanged (shipped
+  example schedule/gates/p_upper and standard feasible plan identical).
+  Declared losses: jobs that cannot finish in the horizon are now
+  unscheduled (fewer scheduled people than start-in-horizon counting);
+  equity pool falls back to other feasible work when no urgent-district
+  ACT_NOW job can finish in time. Headline model/backtest metrics not
+  re-run; no model code touched.
+
 ## 0.6.0 — 2026-12-27
 - CI well-drying gate: `birgate gate --baseline --candidate` assesses
   both safety/crew configurations on the identical wells and decision
