@@ -8,10 +8,25 @@ gate assesses both scenarios on the identical wells and decision date
 and fails by name when protection weakens, a well gate downgrades,
 p_upper drops, or scheduled people fall beyond thresholds. Only
 no_safety / crews / horizon_days may differ.
+
+0.8.0 gate contract: the gate validates its own parameters before
+scoring.  Before 0.8.0 it validated the scenarios but not itself --
+max_p_upper_drop_pp=NaN silently removed the p_upper check (every NaN
+comparison is False), allow_protective_change="false" was truthy and
+suppressed protective-change violations, and the full disarm
+(NaN/NaN/inf/"false") passed the regressed shipped candidate with 0
+violations; string thresholds crashed unnamed.  Invalid parameters
+are now refused by field name (CLI exit 3).  Horizon is compared and
+reported at its effective value, not int()-truncated (60.9 -> 60.0
+previously passed as 60 -> 60).  Declared residual: large *finite*
+thresholds plus an explicit allow flag still pass -- that is an
+operator choice stated in the open, not a silent disarm
+(scripts/gate_contract_benchmark.py, docs/gate-contract.json).
 """
 from __future__ import annotations
 
 import json
+import math
 
 from .contracts import WellContractError
 
@@ -54,7 +69,9 @@ def _run(sc):
     return {
         "no_safety": bool(sc.get("no_safety", False)),
         "crews": int(sc["input"].get("crews", 2)),
-        "horizon_days": int(sc["input"].get("horizon_days", 60)),
+        # Effective value, not int()-truncated (0.8.0): assess plans on
+        # the fractional horizon, so the gate must compare/report it.
+        "horizon_days": float(sc["input"].get("horizon_days", 60)),
         "wells": wells,
         "scheduled_wells": sum(1 for w in result["wells"]
                                if w.get("done_day") is not None),
@@ -63,10 +80,45 @@ def _run(sc):
     }
 
 
+def _validate_gate_params(max_gate_drop, max_p_upper_drop_pp,
+                          max_scheduled_people_drop_pct,
+                          allow_protective_change):
+    """Refuse invalid gate parameters by name before any scoring (0.8.0).
+
+    A NaN threshold disables its check silently (all comparisons
+    False), inf disables it explicitly-in-effect, a negative threshold
+    fails wells that did not move, bool/str/None are type corruption,
+    and a truthy non-bool allow flag suppresses protective-change
+    violations.  None of these is an operator choice; large finite
+    thresholds remain available as one.
+    """
+    if (isinstance(max_gate_drop, bool)
+            or not isinstance(max_gate_drop, int) or max_gate_drop < 0):
+        raise WellContractError(
+            f"max_gate_drop: must be an integer >= 0, "
+            f"got {max_gate_drop!r}")
+    for field, value in (
+            ("max_p_upper_drop_pp", max_p_upper_drop_pp),
+            ("max_scheduled_people_drop_pct",
+             max_scheduled_people_drop_pct)):
+        if (isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value) or value < 0):
+            raise WellContractError(
+                f"{field}: must be a finite number >= 0, got {value!r}")
+    if not isinstance(allow_protective_change, bool):
+        raise WellContractError(
+            f"allow_protective_change: must be true or false, "
+            f"got {allow_protective_change!r}")
+
+
 def compare_scenarios(base, cand, *, max_gate_drop=0,
                       max_p_upper_drop_pp=2.0,
                       max_scheduled_people_drop_pct=2.0,
                       allow_protective_change=False):
+    _validate_gate_params(max_gate_drop, max_p_upper_drop_pp,
+                          max_scheduled_people_drop_pct,
+                          allow_protective_change)
     for field in _IDENTICAL:
         if base["input"].get(field) != cand["input"].get(field):
             raise WellContractError(
@@ -86,7 +138,7 @@ def compare_scenarios(base, cand, *, max_gate_drop=0,
         if c["horizon_days"] < b["horizon_days"]:
             violations.append(
                 "protective change: horizon shortened "
-                f"{b['horizon_days']}->{c['horizon_days']} days")
+                f"{b['horizon_days']:g}->{c['horizon_days']:g} days")
     for name, bw in b["wells"].items():
         cw = c["wells"][name]
         if bw["gate"] in _RANK and cw["gate"] == "MEASURE_FIRST":
