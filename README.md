@@ -86,6 +86,32 @@ coverage; that trade is declared, not buried.
 
 ![Horizon-completion benchmark](docs/screenshots/09-horizon-completion.png)
 
+![Gate-contract benchmark](docs/screenshots/10-gate-contract.png)
+
+**0.8.0 — gate contract.** The CI gate now validates its own
+parameters before scoring and refuses invalid ones by field name
+(CLI exit 3): `max_gate_drop` an integer ≥ 0, the pp/pct thresholds
+finite ≥ 0, `allow_protective_change` a real bool. Measured first on
+0.7.0 with bars pre-registered (`scripts/gate_contract_benchmark.py`,
+`docs/gate-contract.json`): the gate validated both scenarios but not
+itself, so the full disarm (`max_gate_drop=NaN`,
+`max_p_upper_drop_pp=NaN`, `max_scheduled_people_drop_pct=inf`,
+`allow_protective_change="false"`) PASSED the regressed shipped
+candidate — safety bound removed, Safford p_upper 0.6613 → 0.5420 —
+with 0 violations where defaults FAIL with 3; a 25-case
+invalid-parameter grid was refused 0/25 (19 silently accepted, 6
+unnamed crashes), and CLI `--max-p-upper-drop-pp nan` with
+`--allow-protective-change` printed `gate: PASS`. Horizon is also
+compared and reported at its effective value: a 60.9 → 60.0-day
+shortening previously passed as 60 → 60 (`int()` truncation), now
+flagged by name. After the fix: full disarm refused by name, grid
+refused 25/25, CLI invalid thresholds exit 3, controls unchanged
+(identical PASS, regressed FAIL with the same 3 violations, explicit
+large finite thresholds + allow flag still PASS as a declared
+operator choice). Headline model/backtest metrics not re-run (no
+model code touched). The screenshot above is a PIL rendering of the
+real benchmark output.
+
 **0.7.0 — horizon completion.** A job now counts as scheduled only if
 it *finishes* inside `horizon_days` (`done_day <= horizon_days`), not
 merely starts there. Measured first on 0.6.0 with bars pre-registered

@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.8.0 — 2026-12-30
+- Gate contract: the CI gate now validates its own parameters before
+  scoring and refuses invalid ones by field name (`WellContractError`,
+  CLI exit 3) — `max_gate_drop` integer ≥ 0 (non-bool),
+  `max_p_upper_drop_pp` / `max_scheduled_people_drop_pct` finite ≥ 0
+  (non-bool), `allow_protective_change` a real bool. Measured first on
+  0.7.0, bars pre-registered (`scripts/gate_contract_benchmark.py`,
+  `docs/gate-contract.json`): the gate validated both scenarios but not
+  itself, so the full disarm (`max_gate_drop=NaN`,
+  `max_p_upper_drop_pp=NaN`, `max_scheduled_people_drop_pct=inf`,
+  `allow_protective_change="false"`) PASSED the regressed shipped
+  candidate (safety bound removed, Safford p_upper 0.6613 → 0.5420)
+  with 0 violations where defaults FAIL with 3; NaN/inf pp alone
+  silently removed both p_upper violations (3 → 1); `"false"`/1
+  suppressed the protective-change violation (3 → 2); a 25-case
+  invalid-parameter grid was refused 0/25 (19 silently accepted, 6
+  unnamed `TypeError` crashes); CLI `--max-p-upper-drop-pp nan` with
+  `--allow-protective-change` printed `gate: PASS` exit 0. Horizon is
+  now compared and reported at its effective value instead of
+  `int()`-truncated: 60.9 → 60.0 days previously passed as 60 → 60,
+  now flagged `horizon shortened 60.9->60`. After: full disarm refused
+  by name, grid refused 25/25, CLI invalid thresholds exit 3 (6/6),
+  controls unchanged (identical PASS, regressed FAIL with the same 3
+  violations, explicit large finite thresholds + allow flag still PASS
+  as a declared operator choice). Declared residual: large finite
+  thresholds remain an explicit operator disable; headline
+  model/backtest metrics not re-run (no model code touched).
+
 ## 0.7.0 — 2026-12-29
 - Horizon completion: NAWBA schedules a job only if it finishes inside
   `horizon_days` (`done_day <= horizon_days`); 0.6.0 checked the start

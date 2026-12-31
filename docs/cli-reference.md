@@ -28,3 +28,23 @@ Input schema:
 Gate thresholds on the safety-upper probability of crossing critical
 within 180 days: ACT_NOW ≥0.45, PREPARE ≥0.25, WATCH ≥0.10, else
 STABLE. Only ACT_NOW/PREPARE wells enter the NAWBA schedule.
+
+## CI gate
+
+```
+birgate gate --baseline B.json --candidate C.json
+             [--max-gate-drop N] [--max-p-upper-drop-pp PP]
+             [--max-scheduled-people-drop-pct PCT]
+             [--allow-protective-change] [--format text|json]
+```
+
+Both scenarios are assessed on the identical wells and decision date;
+only `no_safety` / `crews` / `horizon_days` may differ. Exit 0 PASS,
+1 FAIL (violations named), 3 refusal. Since 0.8.0 the gate validates
+its own parameters before scoring: `--max-gate-drop` must be an
+integer ≥ 0 and the pp/pct thresholds finite ≥ 0 — `nan`/`inf`/
+negative values are refused by name (exit 3) instead of silently
+disabling their check. Horizon is compared at its effective
+(fractional) value. Large finite thresholds with
+`--allow-protective-change` remain available as an explicit operator
+choice.

@@ -336,6 +336,71 @@ class TestCiGate(unittest.TestCase):
             compare_scenarios(base, cand)
         self.assertIn("wells differ", str(ctx.exception))
 
+class TestGateContract(unittest.TestCase):
+    """0.8.0: gate validates its own parameters (scripts/
+    gate_contract_benchmark.py, bars B1-B5)."""
+
+    def _scenarios(self):
+        return TestCiGate()._scenarios()
+
+    def test_full_disarm_refused_by_name(self):
+        from birgate.contracts import WellContractError
+        from birgate.gate import compare_scenarios
+        base, cand = self._scenarios()
+        with self.assertRaises(WellContractError) as ctx:
+            compare_scenarios(base, cand, max_gate_drop=float("nan"),
+                              max_p_upper_drop_pp=float("nan"),
+                              max_scheduled_people_drop_pct=float("inf"),
+                              allow_protective_change="false")
+        self.assertIn("max_gate_drop", str(ctx.exception))
+
+    def test_invalid_gate_params_refused_by_name(self):
+        from birgate.contracts import WellContractError
+        from birgate.gate import compare_scenarios
+        base, cand = self._scenarios()
+        grid = [("max_gate_drop", v)
+                for v in (float("nan"), -1, True, 1.0, "0", None)]
+        grid += [("max_p_upper_drop_pp", v)
+                 for v in (float("nan"), float("inf"), -1, "2", None)]
+        grid += [("max_scheduled_people_drop_pct", v)
+                 for v in (float("inf"), -1, False, None)]
+        grid += [("allow_protective_change", v)
+                 for v in ("false", 1, 0, None)]
+        for field, value in grid:
+            with self.assertRaises(WellContractError) as ctx:
+                compare_scenarios(base, cand, **{field: value})
+            self.assertIn(field, str(ctx.exception))
+
+    def test_cli_invalid_thresholds_exit_3(self):
+        from birgate.cli import main
+        args = ["gate", "--baseline", "examples/ci-gate/baseline.json",
+                "--candidate", "examples/ci-gate/regressed.json"]
+        self.assertEqual(main(args + ["--max-p-upper-drop-pp", "nan"]), 3)
+        self.assertEqual(
+            main(args + ["--max-scheduled-people-drop-pct", "inf"]), 3)
+        self.assertEqual(main(args + ["--max-gate-drop", "-1"]), 3)
+
+    def test_horizon_compared_at_effective_value(self):
+        import copy
+        from birgate.gate import compare_scenarios
+        base, _ = self._scenarios()
+        cand = copy.deepcopy(base)
+        base["input"]["horizon_days"] = 60.9
+        cand["input"]["horizon_days"] = 60.0
+        result = compare_scenarios(base, cand)
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["baseline"]["horizon_days"], 60.9)
+        self.assertEqual(result["candidate"]["horizon_days"], 60.0)
+        self.assertTrue(any("horizon shortened 60.9->60" in v
+                            for v in result["violations"]))
+        # controls: explicit large finite thresholds + allow still pass
+        base, cand = self._scenarios()
+        self.assertTrue(compare_scenarios(
+            base, cand, max_gate_drop=3, max_p_upper_drop_pp=100.0,
+            max_scheduled_people_drop_pct=100.0,
+            allow_protective_change=True)["passed"])
+
+
 class TestHorizonCompletion(unittest.TestCase):
     def _well(self, name, crew, people=1000, district="D", travel=0):
         return {"name": name, "district": district, "people": people,

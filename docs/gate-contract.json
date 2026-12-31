@@ -1,0 +1,87 @@
+{
+  "legacy_0.7.0": {
+    "regressed_default": {
+      "passed": false,
+      "violations": 3
+    },
+    "full_disarm": {
+      "passed": true,
+      "violations": 0
+    },
+    "nan_pp_violations": 1,
+    "allow_false_string_violations": 2,
+    "invalid_grid": {
+      "cases": 25,
+      "refused_by_name": 0,
+      "silently_accepted": 19,
+      "unnamed_crashes": 6
+    },
+    "cli_nan_pp_with_allow": {
+      "exit": 0,
+      "verdict": "PASS"
+    },
+    "horizon_60_9_to_60_0": {
+      "passed": true,
+      "reported": [
+        60,
+        60
+      ]
+    }
+  },
+  "B1_full_disarm": {
+    "refused": "max_gate_drop: must be an integer >= 0, got nan"
+  },
+  "B2_invalid_grid": {
+    "cases": 25,
+    "refused_by_name": 25,
+    "silently_accepted": 0,
+    "unnamed_crashes": 0
+  },
+  "B3_cli": {
+    "nan_pp": {
+      "exit": 3,
+      "stderr": "birgate gate: refusing scenario: max_p_upper_drop_pp: must be a finite number >= 0, got nan"
+    },
+    "inf_pp": {
+      "exit": 3,
+      "stderr": "birgate gate: refusing scenario: max_p_upper_drop_pp: must be a finite number >= 0, got inf"
+    },
+    "neg_pp": {
+      "exit": 3,
+      "stderr": "birgate gate: refusing scenario: max_p_upper_drop_pp: must be a finite number >= 0, got -1.0"
+    },
+    "inf_pct": {
+      "exit": 3,
+      "stderr": "birgate gate: refusing scenario: max_scheduled_people_drop_pct: must be a finite number >= 0, got inf"
+    },
+    "neg_gate_drop": {
+      "exit": 3,
+      "stderr": "birgate gate: refusing scenario: max_gate_drop: must be an integer >= 0, got -1"
+    },
+    "nan_pp_with_allow": {
+      "exit": 3,
+      "stderr": "birgate gate: refusing scenario: max_p_upper_drop_pp: must be a finite number >= 0, got nan"
+    }
+  },
+  "B4_horizon": {
+    "passed": false,
+    "violations": [
+      "protective change: horizon shortened 60.9->60 days"
+    ],
+    "reported": [
+      60.9,
+      60.0
+    ]
+  },
+  "B5_controls": {
+    "identical_passed": true,
+    "regressed_passed": false,
+    "regressed_violations": [
+      "protective change: safety upper bound removed (no_safety false->true; calibrated kappa inflation dropped)",
+      "p_upper Graham/Safford declining well#0 0.6613->0.542 (-11.93pp > 2.0pp)",
+      "p_upper Graham/Safford second well#1 0.2487->0.1671 (-8.16pp > 2.0pp)"
+    ],
+    "explicit_operator_choice_passed": true,
+    "baseline_scheduled_people": 2400
+  }
+}
